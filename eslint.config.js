@@ -29,6 +29,16 @@ export default tseslint.config(
     },
   },
   {
+    // Repository scripts are plain Node entry points.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+      },
+    },
+  },
+  {
     // Engine purity: the refino package must not depend on any Node API.
     files: ["packages/refino/src/**/*.ts"],
     rules: {

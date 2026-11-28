@@ -12,6 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm -r build",
     "cli": "node packages/cli/bin/refino.js",
     "typecheck": "pnpm -r build && pnpm -r typecheck",

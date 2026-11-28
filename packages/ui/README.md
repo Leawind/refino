@@ -6,7 +6,14 @@ Decision Lineage Graph（DLG）的可视化组件库与可嵌入编辑器应用�
 
 ## 开发
 
-启动带热更新的开发服务（`/api/*` 代理到 `refino web` 后端，经 `REFINO_WEB_HOST` / `REFINO_WEB_PORT` 对齐实际端口）：
+一条命令拉起 API 与带热更新的开发服务（`/api/*` 代理到 `refino web` 后端，经 `REFINO_WEB_HOST` / `REFINO_WEB_PORT` 对齐实际端口）：
+
+```sh
+pnpm dev                        # 仓库根目录：本地 CLI 与 vite 一起启动
+pnpm dev -- --root ../proj      # 指定要浏览的图谱所在目录
+```
+
+它优先使用 `target/debug/refino`（存在时），所以改前端不需要重编二进制、也不需要重启后端：保存即热更新，界面地址是 http://localhost:5173 。分开启动也可以：
 
 ```sh
 refino web                       # 终端 1：启动后端
