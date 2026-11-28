@@ -367,6 +367,8 @@ export interface SummaryLabelCandidate extends CalloutStar {
 }
 
 export interface SummaryLabelInput {
+  /** Most lines a summary may take; the panel's text setting. */
+  maxLines?: number;
   viewport: { width: number; height: number };
   /** Stars that earned a summary, already ranked and distance-scaled. */
   candidates: readonly SummaryLabelCandidate[];
@@ -421,7 +423,10 @@ export function placeSummaryLabels(input: SummaryLabelInput): SummaryLabelPlacem
       Math.min(SUMMARY_SCALE_MAX, candidate.scale) * Math.max(0.1, input.textScale ?? 1);
     const width = Math.min(SUMMARY_LABEL_WIDTH * scale, viewport.width - 2 * CALLOUT_PAD);
     if (width <= 0) continue;
-    const lines = Math.min(SUMMARY_LABEL_LINES, Math.max(1, Math.ceil(text.length / 12)));
+    const lines = Math.min(
+      Math.max(1, Math.round(input.maxLines ?? SUMMARY_LABEL_LINES)),
+      Math.max(1, Math.ceil(text.length / 12)),
+    );
     const ruleOffset = lines * SUMMARY_LABEL_LINE * scale + SUMMARY_RULE_GAP * scale;
     const height = ruleOffset + SUMMARY_RULE_HEIGHT;
     let dx = 1;

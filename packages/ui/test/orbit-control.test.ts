@@ -112,8 +112,9 @@ describe("OrbitControl panel", () => {
       "文字",
       "物理模拟",
       "行星公转",
+      "环境",
     ]);
-    expect(wrapper.findAllComponents(NSlider)).toHaveLength(11);
+    expect(wrapper.findAllComponents(NSlider)).toHaveLength(21);
   });
 
   it("stays usable for the persisted rows without registered camera commands", async () => {

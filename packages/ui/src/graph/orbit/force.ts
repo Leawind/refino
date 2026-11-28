@@ -89,11 +89,32 @@ export interface OrbitForceTuning {
   spring: number;
   /** Multiplier on pair repulsion. */
   repulsion: number;
+  /** Motion resistance: higher values bleed speed off faster, so the shape
+   * stops instead of drifting. */
+  damping: number;
+  /** Multiplier on the springs' rest length: the whole shape breathes in or
+   * out without touching its balance. */
+  spacing: number;
 }
 
-export const ORBIT_FORCE_TUNING_DEFAULT: OrbitForceTuning = { spring: 1, repulsion: 1 };
-export const ORBIT_FORCE_TUNING_MIN: OrbitForceTuning = { spring: 0.3, repulsion: 0.3 };
-export const ORBIT_FORCE_TUNING_MAX: OrbitForceTuning = { spring: 3, repulsion: 3 };
+export const ORBIT_FORCE_TUNING_DEFAULT: OrbitForceTuning = {
+  spring: 1,
+  repulsion: 1,
+  damping: 1,
+  spacing: 1,
+};
+export const ORBIT_FORCE_TUNING_MIN: OrbitForceTuning = {
+  spring: 0.3,
+  repulsion: 0.3,
+  damping: 0.2,
+  spacing: 0.5,
+};
+export const ORBIT_FORCE_TUNING_MAX: OrbitForceTuning = {
+  spring: 3,
+  repulsion: 3,
+  damping: 3,
+  spacing: 2.5,
+};
 
 function clampTuning(value: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(value)) return fallback;
@@ -116,6 +137,18 @@ export function clampOrbitForceTuning(tuning: OrbitForceTuning): OrbitForceTunin
       ORBIT_FORCE_TUNING_MIN.repulsion,
       ORBIT_FORCE_TUNING_MAX.repulsion,
       ORBIT_FORCE_TUNING_DEFAULT.repulsion,
+    ),
+    damping: clampTuning(
+      tuning.damping,
+      ORBIT_FORCE_TUNING_MIN.damping,
+      ORBIT_FORCE_TUNING_MAX.damping,
+      ORBIT_FORCE_TUNING_DEFAULT.damping,
+    ),
+    spacing: clampTuning(
+      tuning.spacing,
+      ORBIT_FORCE_TUNING_MIN.spacing,
+      ORBIT_FORCE_TUNING_MAX.spacing,
+      ORBIT_FORCE_TUNING_DEFAULT.spacing,
     ),
   };
 }
@@ -233,7 +266,14 @@ export class OrbitForceSession {
    * again to the new balance. */
   setTuning(tuning: OrbitForceTuning): void {
     const next = clampOrbitForceTuning(tuning);
-    if (next.spring === this.#tuning.spring && next.repulsion === this.#tuning.repulsion) return;
+    if (
+      next.spring === this.#tuning.spring &&
+      next.repulsion === this.#tuning.repulsion &&
+      next.damping === this.#tuning.damping &&
+      next.spacing === this.#tuning.spacing
+    ) {
+      return;
+    }
     this.#tuning = next;
     this.#settled = false;
     this.#quiet = 0;
@@ -272,7 +312,10 @@ export class OrbitForceSession {
     this.#applyRepulsion();
     this.#applyOrdering();
     const ramp = Math.min(1, Math.max(0, (this.#ticks - SETTLE_BEGIN_TICKS) / SETTLE_RAMP_TICKS));
-    const damping = DAMPING + (SETTLE_DAMPING - DAMPING) * ramp;
+    // Resistance is a multiplier on how much speed survives a tick: 1 keeps the
+    // tuned baseline, higher values stop the shape sooner.
+    const base = Math.min(0.98, Math.max(0.02, DAMPING / this.#tuning.damping));
+    const damping = base + (SETTLE_DAMPING - base) * ramp;
     let fastest = 0;
     this.#bodies.forEach((body, index) => {
       if (body.pinned) {
@@ -334,7 +377,8 @@ export class OrbitForceSession {
       const dy = spring.to.y - spring.from.y;
       const dz = spring.to.z - spring.from.z;
       const length = Math.hypot(dx, dy, dz) || 1e-6;
-      const magnitude = spring.stiffness * this.#tuning.spring * (length - spring.rest);
+      const rest = spring.rest * this.#tuning.spacing;
+      const magnitude = spring.stiffness * this.#tuning.spring * (length - rest);
       const fx = (dx / length) * magnitude;
       const fy = (dy / length) * magnitude;
       const fz = (dz / length) * magnitude;
@@ -347,7 +391,8 @@ export class OrbitForceSession {
   #applyAnchors(): void {
     for (const body of this.#anchored) {
       const length = Math.hypot(body.x, body.y, body.z) || 1e-6;
-      const magnitude = ANCHOR_SPRING * this.#tuning.spring * (length - ROOT_REST);
+      const rest = ROOT_REST * this.#tuning.spacing;
+      const magnitude = ANCHOR_SPRING * this.#tuning.spring * (length - rest);
       this.#push(
         body,
         (-body.x / length) * magnitude,

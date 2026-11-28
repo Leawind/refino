@@ -15,6 +15,15 @@ import {
  * preference must never leave the scene with a value outside its range.
  */
 
+describe("new orbit knobs", () => {
+  it("clamps the pick radius and the summary lines into their limits", () => {
+    expect(clampOrbitSetting("pickRadius", 999)).toBe(28);
+    expect(clampOrbitSetting("pickRadius", 1)).toBe(8);
+    expect(clampOrbitSetting("summaryLines", 9)).toBe(4);
+    expect(clampOrbitSetting("summaryLines", 0)).toBe(1);
+  });
+});
+
 describe("orbit settings", () => {
   it("keeps every baseline inside its own range", () => {
     for (const key of Object.keys(ORBIT_SETTINGS_DEFAULT) as Array<

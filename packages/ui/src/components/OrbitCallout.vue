@@ -53,6 +53,8 @@ const props = defineProps<{
   node: NodeLite | null;
   /** Summaries of the displayed nodes, for the orbiting premises. */
   summaries: ReadonlyMap<string, string>;
+  /** Most lines a summary may take. */
+  summaryLines: number;
   /** Font scale of the content and its summaries. */
   textScale: number;
   /** Palette the overlay follows; the scene and the typography share it. */
@@ -371,6 +373,7 @@ function updateSummaries(layout: OrbitScreenLayout, obstacles: readonly CalloutR
     summaries: props.summaries,
     obstacles,
     textScale: props.textScale,
+    maxLines: props.summaryLines,
   });
   const signature = boxes
     .map(

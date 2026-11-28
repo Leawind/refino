@@ -93,31 +93,33 @@ function onFov(value: number): void {
   viewportBridge.commands?.setFov?.(value);
 }
 
-/** A light layer reads as a percentage; a speed or stiffness as a multiple of
- * the tuned baseline. */
+/** A light layer reads as a percentage; a speed, stiffness or size as a
+ * multiple of the tuned baseline. */
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
 const times = (value: number): string => `${value.toFixed(2)}×`;
+const pixels = (value: number): string => `${Math.round(value)}px`;
+const lines = (value: number): string => `${Math.round(value)}`;
 
 /** The config field behind each orbit setting, in panel order. */
-const ORBIT_FIELD: Record<
-  keyof OrbitSettings,
-  | "orbitStarBrightness"
-  | "orbitFlowSpeed"
-  | "orbitFlowGlow"
-  | "orbitSpring"
-  | "orbitRepulsion"
-  | "orbitRevolutionSpeed"
-  | "orbitDamping"
-  | "orbitHalo"
-> = {
+const ORBIT_FIELD: Record<keyof OrbitSettings, keyof CanvasConfig> = {
   starBrightness: "orbitStarBrightness",
+  starSize: "orbitStarSize",
+  glow: "orbitGlow",
+  highlight: "orbitHighlight",
   flowSpeed: "orbitFlowSpeed",
   flowGlow: "orbitFlowGlow",
+  flowLength: "orbitFlowLength",
+  flowDensity: "orbitFlowDensity",
   spring: "orbitSpring",
   repulsion: "orbitRepulsion",
-  revolutionSpeed: "orbitRevolutionSpeed",
   damping: "orbitDamping",
-  halo: "orbitHalo",
+  spacing: "orbitSpacing",
+  fog: "orbitFog",
+  pickRadius: "orbitPickRadius",
+  skyDensity: "orbitSkyDensity",
+  summaryLines: "orbitSummaryLines",
+  revolutionSpeed: "orbitRevolutionSpeed",
+  satelliteRadius: "orbitSatelliteRadius",
 };
 
 function orbitRow(
@@ -130,7 +132,7 @@ function orbitRow(
   return {
     key: setting,
     label,
-    value: workspace.state.config[field],
+    value: workspace.state.config[field] as number,
     min: limit.min,
     max: limit.max,
     step: limit.step,
@@ -169,7 +171,7 @@ const groups = computed<SettingGroup[]>(() => {
           format: times,
           set: (value) => workspace.setConfig({ rotateSensitivity: value }),
         },
-        orbitRow("damping", t("app.orbitDamping"), ORBIT_SETTING_LIMITS.damping, times),
+        orbitRow("pickRadius", t("app.orbitPickRadius"), ORBIT_SETTING_LIMITS.pickRadius, pixels),
       ],
     },
     {
@@ -182,7 +184,9 @@ const groups = computed<SettingGroup[]>(() => {
           ORBIT_SETTING_LIMITS.starBrightness,
           percent,
         ),
-        orbitRow("halo", t("app.orbitHalo"), ORBIT_SETTING_LIMITS.halo, percent),
+        orbitRow("starSize", t("app.orbitStarSize"), ORBIT_SETTING_LIMITS.starSize, percent),
+        orbitRow("glow", t("app.orbitGlow"), ORBIT_SETTING_LIMITS.glow, percent),
+        orbitRow("highlight", t("app.orbitHighlight"), ORBIT_SETTING_LIMITS.highlight, percent),
       ],
     },
     {
@@ -191,6 +195,8 @@ const groups = computed<SettingGroup[]>(() => {
       rows: [
         orbitRow("flowSpeed", t("app.orbitFlowSpeed"), ORBIT_SETTING_LIMITS.flowSpeed, times),
         orbitRow("flowGlow", t("app.orbitFlowGlow"), ORBIT_SETTING_LIMITS.flowGlow, percent),
+        orbitRow("flowLength", t("app.orbitFlowLength"), ORBIT_SETTING_LIMITS.flowLength, times),
+        orbitRow("flowDensity", t("app.orbitFlowDensity"), ORBIT_SETTING_LIMITS.flowDensity, times),
       ],
     },
     {
@@ -208,6 +214,12 @@ const groups = computed<SettingGroup[]>(() => {
           format: percent,
           set: (value) => workspace.setConfig({ orbitTextScale: value }),
         },
+        orbitRow(
+          "summaryLines",
+          t("app.orbitSummaryLines"),
+          ORBIT_SETTING_LIMITS.summaryLines,
+          lines,
+        ),
       ],
     },
     {
@@ -216,6 +228,8 @@ const groups = computed<SettingGroup[]>(() => {
       rows: [
         orbitRow("spring", t("app.orbitSpring"), ORBIT_SETTING_LIMITS.spring, times),
         orbitRow("repulsion", t("app.orbitRepulsion"), ORBIT_SETTING_LIMITS.repulsion, times),
+        orbitRow("damping", t("app.orbitDamping"), ORBIT_SETTING_LIMITS.damping, times),
+        orbitRow("spacing", t("app.orbitSpacing"), ORBIT_SETTING_LIMITS.spacing, times),
       ],
     },
     {
@@ -228,6 +242,20 @@ const groups = computed<SettingGroup[]>(() => {
           ORBIT_SETTING_LIMITS.revolutionSpeed,
           times,
         ),
+        orbitRow(
+          "satelliteRadius",
+          t("app.orbitSatelliteRadius"),
+          ORBIT_SETTING_LIMITS.satelliteRadius,
+          times,
+        ),
+      ],
+    },
+    {
+      key: "ambience",
+      label: t("app.orbitAmbience"),
+      rows: [
+        orbitRow("fog", t("app.orbitFog"), ORBIT_SETTING_LIMITS.fog, percent),
+        orbitRow("skyDensity", t("app.orbitSkyDensity"), ORBIT_SETTING_LIMITS.skyDensity, percent),
       ],
     },
   ];

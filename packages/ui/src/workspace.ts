@@ -85,10 +85,30 @@ export interface CanvasConfig {
   orbitRepulsion: number;
   /** Multiplier on the premise satellites' angular speed; 0 holds them. */
   orbitRevolutionSpeed: number;
-  /** Easing time multiplier of the 3D camera, its zoom and its halos. */
+  /** Motion resistance of the 3D force simulation: higher stops it sooner. */
   orbitDamping: number;
-  /** Size multiplier of the 3D view's interaction halos. */
-  orbitHalo: number;
+  /** Rest-length multiplier of the 3D springs: the shape breathes in or out. */
+  orbitSpacing: number;
+  /** Size multiplier of the 3D decision stars' cores. */
+  orbitStarSize: number;
+  /** Size multiplier of the glow around every 3D star. */
+  orbitGlow: number;
+  /** Size multiplier of the 3D interaction halos. */
+  orbitHighlight: number;
+  /** Density of the 3D fog that dims far stars. */
+  orbitFog: number;
+  /** Pick tolerance around a 3D star, in CSS pixels. */
+  orbitPickRadius: number;
+  /** Share of the 3D background starfield that is drawn. */
+  orbitSkyDensity: number;
+  /** Most lines a 3D summary label may take. */
+  orbitSummaryLines: number;
+  /** Length multiplier of the 3D lineage pulse. */
+  orbitFlowLength: number;
+  /** Pulse count multiplier along a 3D edge. */
+  orbitFlowDensity: number;
+  /** Radius multiplier of the 3D premise orbits. */
+  orbitSatelliteRadius: number;
   /** Text scale of the 3D view's focused content and its summaries. */
   orbitTextScale: number;
   /** Whether the canvas minimap overview floats in the top-left corner. */
@@ -132,7 +152,17 @@ const DEFAULT_CONFIG: CanvasConfig = {
   orbitRepulsion: ORBIT_SETTINGS_DEFAULT.repulsion,
   orbitRevolutionSpeed: ORBIT_SETTINGS_DEFAULT.revolutionSpeed,
   orbitDamping: ORBIT_SETTINGS_DEFAULT.damping,
-  orbitHalo: ORBIT_SETTINGS_DEFAULT.halo,
+  orbitSpacing: ORBIT_SETTINGS_DEFAULT.spacing,
+  orbitStarSize: ORBIT_SETTINGS_DEFAULT.starSize,
+  orbitGlow: ORBIT_SETTINGS_DEFAULT.glow,
+  orbitHighlight: ORBIT_SETTINGS_DEFAULT.highlight,
+  orbitFog: ORBIT_SETTINGS_DEFAULT.fog,
+  orbitPickRadius: ORBIT_SETTINGS_DEFAULT.pickRadius,
+  orbitSkyDensity: ORBIT_SETTINGS_DEFAULT.skyDensity,
+  orbitSummaryLines: ORBIT_SETTINGS_DEFAULT.summaryLines,
+  orbitFlowLength: ORBIT_SETTINGS_DEFAULT.flowLength,
+  orbitFlowDensity: ORBIT_SETTINGS_DEFAULT.flowDensity,
+  orbitSatelliteRadius: ORBIT_SETTINGS_DEFAULT.satelliteRadius,
   orbitTextScale: ORBIT_TEXT_SCALE_DEFAULT,
   showMinimap: true,
 };
@@ -167,7 +197,17 @@ const CONFIG_KEYS: Record<keyof CanvasConfig, string> = {
   orbitRepulsion: "refino.canvas.orbitRepulsion",
   orbitRevolutionSpeed: "refino.canvas.orbitRevolutionSpeed",
   orbitDamping: "refino.canvas.orbitDamping",
-  orbitHalo: "refino.canvas.orbitHalo",
+  orbitSpacing: "refino.canvas.orbitSpacing",
+  orbitStarSize: "refino.canvas.orbitStarSize",
+  orbitGlow: "refino.canvas.orbitGlow",
+  orbitHighlight: "refino.canvas.orbitHighlight",
+  orbitFog: "refino.canvas.orbitFog",
+  orbitPickRadius: "refino.canvas.orbitPickRadius",
+  orbitSkyDensity: "refino.canvas.orbitSkyDensity",
+  orbitSummaryLines: "refino.canvas.orbitSummaryLines",
+  orbitFlowLength: "refino.canvas.orbitFlowLength",
+  orbitFlowDensity: "refino.canvas.orbitFlowDensity",
+  orbitSatelliteRadius: "refino.canvas.orbitSatelliteRadius",
   orbitTextScale: "refino.canvas.orbitTextScale",
   showMinimap: "refino.canvas.showMinimap",
 };
@@ -309,9 +349,49 @@ function loadConfig(): CanvasConfig {
       "damping",
       readNumberPreference(CONFIG_KEYS.orbitDamping, DEFAULT_CONFIG.orbitDamping),
     ),
-    orbitHalo: clampOrbitSetting(
-      "halo",
-      readNumberPreference(CONFIG_KEYS.orbitHalo, DEFAULT_CONFIG.orbitHalo),
+    orbitSpacing: clampOrbitSetting(
+      "spacing",
+      readNumberPreference(CONFIG_KEYS.orbitSpacing, DEFAULT_CONFIG.orbitSpacing),
+    ),
+    orbitStarSize: clampOrbitSetting(
+      "starSize",
+      readNumberPreference(CONFIG_KEYS.orbitStarSize, DEFAULT_CONFIG.orbitStarSize),
+    ),
+    orbitGlow: clampOrbitSetting(
+      "glow",
+      readNumberPreference(CONFIG_KEYS.orbitGlow, DEFAULT_CONFIG.orbitGlow),
+    ),
+    orbitHighlight: clampOrbitSetting(
+      "highlight",
+      readNumberPreference(CONFIG_KEYS.orbitHighlight, DEFAULT_CONFIG.orbitHighlight),
+    ),
+    orbitFog: clampOrbitSetting(
+      "fog",
+      readNumberPreference(CONFIG_KEYS.orbitFog, DEFAULT_CONFIG.orbitFog),
+    ),
+    orbitPickRadius: clampOrbitSetting(
+      "pickRadius",
+      readNumberPreference(CONFIG_KEYS.orbitPickRadius, DEFAULT_CONFIG.orbitPickRadius),
+    ),
+    orbitSkyDensity: clampOrbitSetting(
+      "skyDensity",
+      readNumberPreference(CONFIG_KEYS.orbitSkyDensity, DEFAULT_CONFIG.orbitSkyDensity),
+    ),
+    orbitSummaryLines: clampOrbitSetting(
+      "summaryLines",
+      readNumberPreference(CONFIG_KEYS.orbitSummaryLines, DEFAULT_CONFIG.orbitSummaryLines),
+    ),
+    orbitFlowLength: clampOrbitSetting(
+      "flowLength",
+      readNumberPreference(CONFIG_KEYS.orbitFlowLength, DEFAULT_CONFIG.orbitFlowLength),
+    ),
+    orbitFlowDensity: clampOrbitSetting(
+      "flowDensity",
+      readNumberPreference(CONFIG_KEYS.orbitFlowDensity, DEFAULT_CONFIG.orbitFlowDensity),
+    ),
+    orbitSatelliteRadius: clampOrbitSetting(
+      "satelliteRadius",
+      readNumberPreference(CONFIG_KEYS.orbitSatelliteRadius, DEFAULT_CONFIG.orbitSatelliteRadius),
     ),
     orbitTextScale: clampOrbitTextScale(
       readNumberPreference(CONFIG_KEYS.orbitTextScale, DEFAULT_CONFIG.orbitTextScale),

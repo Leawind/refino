@@ -63,6 +63,8 @@ import {
   createEdgeFlowMaterial,
   EDGE_FLOW_BASE,
   EDGE_FLOW_GLOW,
+  EDGE_FLOW_LENGTH,
+  EDGE_FLOW_SPACING,
   EDGE_FLOW_SPEED,
   EDGE_INK_BASE,
   EDGE_INK_GLOW,
@@ -187,11 +189,15 @@ interface HaloState {
 
 const MIN_DISTANCE = 2.5;
 const PICK_RADIUS = 16;
+/** Background stars at density 1. */
+const SKY_COUNT = 1900;
 /** The virtual root's glow is smaller than a star, so its click target is
  * generous; it is only picked when no star is under the pointer. */
 const ROOT_PICK_RADIUS = 14;
+/** The virtual root keeps its own, smaller pick tolerance. */
+const ROOT_PICK_RATIO = ROOT_PICK_RADIUS / PICK_RADIUS;
 const STAR_SIZE = 2.4;
-const STAR_GLOW_SIZE = 5.5;
+const STAR_GLOW_SIZE = 4;
 const SATELLITE_SIZE = 1.2;
 /** The orbit center glides to a clicked star instead of jumping. */
 const CENTER_TAU_MS = 160;
@@ -311,17 +317,22 @@ function haloTexture(): CanvasTexture {
 
 /** A fixed, very faint star field behind the constellation. It gives the
  * empty canvas a sky without competing with the actual nodes. */
-function buildSky(material: PointsMaterial, tint: RGBA): Points {
+function buildSky(material: PointsMaterial, tint: RGBA, count: number): Points {
   let seed = 0x9e3779b9;
   const random = (): number => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 0xffffffff;
   };
-  const count = 1900;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  const levels = new Float32Array(count);
-  for (let index = 0; index < count; index++) {
+  const total = Math.max(0, Math.round(count));
+  if (total === 0) {
+    const empty = new Points(new BufferGeometry(), material);
+    empty.frustumCulled = false;
+    return empty;
+  }
+  const positions = new Float32Array(total * 3);
+  const colors = new Float32Array(total * 3);
+  const levels = new Float32Array(total);
+  for (let index = 0; index < total; index++) {
     const z = random() * 2 - 1;
     const radius = Math.sqrt(Math.max(0, 1 - z * z));
     const angle = random() * Math.PI * 2;
@@ -477,7 +488,9 @@ export class OrbitScene {
   /** Faint ring of the focused system's satellites. */
   #track: LineSegments | null = null;
   #trackHost: string | null = null;
-  readonly #sky: Points;
+  #sky: Points;
+  /** Star count the current background was built with. */
+  #skyDrawn = -1;
   readonly #skyMaterial = new PointsMaterial({
     map: this.#haloCanvas,
     size: 1.6,
@@ -615,7 +628,8 @@ export class OrbitScene {
     });
     this.#controls.addEventListener("start", () => this.#queue());
 
-    this.#sky = buildSky(this.#skyMaterial, this.#theme.sky);
+    this.#sky = buildSky(this.#skyMaterial, this.#theme.sky, this.#skyCount());
+    this.#skyDrawn = Math.round(this.#skyCount());
     this.#scene.add(this.#sky);
     this.#root = new Sprite(this.#rootMaterial);
     this.#root.scale.setScalar(ORBIT_ROOT_STAR_RADIUS * ROOT_GLOW_BASE);
@@ -667,7 +681,12 @@ export class OrbitScene {
       })),
       this.#edges,
       seed,
-      { spring: this.#settings.spring, repulsion: this.#settings.repulsion },
+      {
+        spring: this.#settings.spring,
+        repulsion: this.#settings.repulsion,
+        damping: this.#settings.damping,
+        spacing: this.#settings.spacing,
+      },
     );
     this.#current = new Map(
       ordered.map((node) => {
@@ -738,7 +757,7 @@ export class OrbitScene {
     const width = Math.max(1, this.#width);
     const height = Math.max(1, this.#height);
     let best: OrbitPick | null = null;
-    let bestDistance = PICK_RADIUS;
+    let bestDistance = this.#settings.pickRadius;
     let bestDepth = Number.POSITIVE_INFINITY;
     for (const item of this.#items) {
       const position =
@@ -764,7 +783,7 @@ export class OrbitScene {
     if (this.#projected.z < -1 || this.#projected.z > 1) return null;
     const rootX = (this.#projected.x * 0.5 + 0.5) * width;
     const rootY = (-this.#projected.y * 0.5 + 0.5) * height;
-    if (Math.hypot(rootX - x, rootY - y) > ROOT_PICK_RADIUS) return null;
+    if (Math.hypot(rootX - x, rootY - y) > this.#settings.pickRadius * ROOT_PICK_RATIO) return null;
     return { key: ORBIT_ROOT_ID, id: null };
   }
 
@@ -1001,6 +1020,27 @@ export class OrbitScene {
     this.#controls.rotateSpeed = speed;
   }
 
+  /** Mark sizes: the cores, the glow around them and the premise dots. */
+  #applySizes(): void {
+    this.#starMaterial.size = STAR_SIZE * this.#settings.starSize;
+    this.#glowMaterial.size = STAR_GLOW_SIZE * this.#settings.glow;
+    this.#satelliteMaterial.size = SATELLITE_SIZE * this.#settings.starSize;
+  }
+
+  /** Rebuild the background when the density setting changed. */
+  #applySkyDensity(): void {
+    const count = Math.max(0, Math.round(this.#skyCount()));
+    if (count === this.#skyDrawn) return;
+    if (this.#sky !== null) {
+      this.#scene.remove(this.#sky);
+      this.#sky.geometry.dispose();
+    }
+    this.#sky = buildSky(this.#skyMaterial, this.#theme.sky, count);
+    this.#skyDrawn = count;
+    this.#scene.add(this.#sky);
+    this.#sky.frustumCulled = false;
+  }
+
   /** Apply the persisted presentation settings. Each one lands on the live
    * scene at once: the flow uniforms, the light layers, the simulation's
    * balance and the ring speed all read from the stored settings per frame or
@@ -1014,12 +1054,30 @@ export class OrbitScene {
       repulsion: clampOrbitSetting("repulsion", settings.repulsion),
       revolutionSpeed: clampOrbitSetting("revolutionSpeed", settings.revolutionSpeed),
       damping: clampOrbitSetting("damping", settings.damping),
-      halo: clampOrbitSetting("halo", settings.halo),
+      spacing: clampOrbitSetting("spacing", settings.spacing),
+      starSize: clampOrbitSetting("starSize", settings.starSize),
+      glow: clampOrbitSetting("glow", settings.glow),
+      highlight: clampOrbitSetting("highlight", settings.highlight),
+      fog: clampOrbitSetting("fog", settings.fog),
+      pickRadius: clampOrbitSetting("pickRadius", settings.pickRadius),
+      skyDensity: clampOrbitSetting("skyDensity", settings.skyDensity),
+      summaryLines: clampOrbitSetting("summaryLines", settings.summaryLines),
+      flowLength: clampOrbitSetting("flowLength", settings.flowLength),
+      flowDensity: clampOrbitSetting("flowDensity", settings.flowDensity),
+      satelliteRadius: clampOrbitSetting("satelliteRadius", settings.satelliteRadius),
     };
     this.#settings = clamped;
     this.#applyLighting();
+    this.#applySizes();
     this.#applyFlowUniforms();
-    this.#force?.setTuning({ spring: clamped.spring, repulsion: clamped.repulsion });
+    this.#applySkyDensity();
+    this.#rebuildTrack();
+    this.#force?.setTuning({
+      spring: clamped.spring,
+      repulsion: clamped.repulsion,
+      damping: clamped.damping,
+      spacing: clamped.spacing,
+    });
     this.#queue();
   }
 
@@ -1074,6 +1132,9 @@ export class OrbitScene {
   #applyFlowUniforms(): void {
     const ink = this.#theme.ink;
     this.#edgeMaterial.uniforms.uSpeed!.value = EDGE_FLOW_SPEED * this.#settings.flowSpeed;
+    this.#edgeMaterial.uniforms.uLength!.value = EDGE_FLOW_LENGTH * this.#settings.flowLength;
+    this.#edgeMaterial.uniforms.uSpacing!.value =
+      EDGE_FLOW_SPACING / Math.max(0.01, this.#settings.flowDensity);
     this.#edgeMaterial.uniforms.uBase!.value = ink ? EDGE_INK_BASE : EDGE_FLOW_BASE;
     this.#edgeMaterial.uniforms.uGlow!.value =
       (ink ? EDGE_INK_GLOW : EDGE_FLOW_GLOW) * this.#settings.flowGlow;
@@ -1269,7 +1330,7 @@ export class OrbitScene {
     for (const satellite of this.#satellites) {
       const host = satellite.host === null ? this.#origin : this.#current.get(satellite.host);
       if (host === undefined) continue;
-      radius = Math.max(radius, host.length() + satellite.radius + ORBIT_STAR_RADIUS);
+      radius = Math.max(radius, host.length() + this.#orbitRadius(satellite) + ORBIT_STAR_RADIUS);
     }
     this.#boundsRadius = radius;
   }
@@ -1764,7 +1825,7 @@ export class OrbitScene {
       const scale =
         ORBIT_STAR_RADIUS *
         Math.max(halo.scale, HALO_MIN_SCALE) *
-        this.#settings.halo *
+        this.#settings.highlight *
         this.#glowScaleAt(halo.sprite.position);
       halo.sprite.scale.setScalar(scale);
     }
@@ -1808,7 +1869,7 @@ export class OrbitScene {
   /** Projected mark of one star, or null when it is behind the camera. */
   #markOf(item: SceneItem, position: Vector3): OrbitScreenStar | null {
     if (item.satellite === null) {
-      const world = STAR_GLOW_SIZE * this.#glowScaleAt(position);
+      const world = STAR_GLOW_SIZE * this.#settings.glow * this.#glowScaleAt(position);
       return this.#markAt(position, world, DECISION_MARK_RADIUS);
     }
     return this.#markAt(position, SATELLITE_SIZE, SATELLITE_MARK_RADIUS);
@@ -1877,10 +1938,11 @@ export class OrbitScene {
       if (host === undefined || position === undefined) continue;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
+      const radius = this.#orbitRadius(satellite);
       position.set(
-        host.x + (cos * satellite.axisA.x + sin * satellite.axisB.x) * satellite.radius,
-        host.y + (cos * satellite.axisA.y + sin * satellite.axisB.y) * satellite.radius,
-        host.z + (cos * satellite.axisA.z + sin * satellite.axisB.z) * satellite.radius,
+        host.x + (cos * satellite.axisA.x + sin * satellite.axisB.x) * radius,
+        host.y + (cos * satellite.axisA.y + sin * satellite.axisB.y) * radius,
+        host.z + (cos * satellite.axisA.z + sin * satellite.axisB.z) * radius,
       );
     }
     return moving;
@@ -1919,6 +1981,16 @@ export class OrbitScene {
   }
 
   /** Rebuild the faint rings of every satellite in the focused system. */
+  /** Orbit radius of a premise copy, as the settings scale it. */
+  #orbitRadius(satellite: OrbitSceneSatellite): number {
+    return satellite.radius * this.#settings.satelliteRadius;
+  }
+
+  /** Background stars the current density asks for. */
+  #skyCount(): number {
+    return SKY_COUNT * this.#settings.skyDensity;
+  }
+
   #rebuildTrack(): void {
     if (this.#track !== null) {
       this.#scene.remove(this.#track);
@@ -1941,11 +2013,11 @@ export class OrbitScene {
           const cos = Math.cos(angle);
           const sin = Math.sin(angle);
           positions[offset] =
-            (cos * satellite.axisA.x + sin * satellite.axisB.x) * satellite.radius;
+            (cos * satellite.axisA.x + sin * satellite.axisB.x) * this.#orbitRadius(satellite);
           positions[offset + 1] =
-            (cos * satellite.axisA.y + sin * satellite.axisB.y) * satellite.radius;
+            (cos * satellite.axisA.y + sin * satellite.axisB.y) * this.#orbitRadius(satellite);
           positions[offset + 2] =
-            (cos * satellite.axisA.z + sin * satellite.axisB.z) * satellite.radius;
+            (cos * satellite.axisA.z + sin * satellite.axisB.z) * this.#orbitRadius(satellite);
           offset += 3;
         }
       }
@@ -2015,8 +2087,9 @@ export class OrbitScene {
     // the stars behind it past the far plane and they read as vanished.
     const distance = this.#camera.position.distanceTo(this.#controls.target);
     const radius = Math.max(this.#boundsRadius, 1);
-    fog.near = Math.max(distance * 0.95, radius * 0.4);
-    fog.far = Math.max(distance * 1.9, radius * 2.4);
+    const density = Math.max(0.05, this.#settings.fog);
+    fog.near = Math.max(distance * 0.95, radius * 0.4) / density;
+    fog.far = Math.max(distance * 1.9, radius * 2.4) / density;
   }
 
   #notifyCamera(): void {

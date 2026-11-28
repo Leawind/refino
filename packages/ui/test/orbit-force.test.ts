@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  clampOrbitForceTuning,
   ORBIT_FORCE_TUNING_DEFAULT,
   ORBIT_FORCE_TUNING_MAX,
+  ORBIT_FORCE_TUNING_MIN,
   OrbitForceSession,
 } from "../src/graph/orbit/force";
 import type { OrbitForceEdgeInput, OrbitForceNodeInput } from "../src/graph/orbit/force";
@@ -50,6 +52,53 @@ function pairDistance(session: OrbitForceSession, a: string, b: string): number 
 }
 
 describe("orbit force layout", () => {
+  it("spreads farther when the rest length grows", () => {
+    const { nodes, edges } = tree(3, 2);
+    const tight = new OrbitForceSession(nodes, edges, undefined, {
+      ...ORBIT_FORCE_TUNING_DEFAULT,
+      spacing: 0.6,
+    });
+    const wide = new OrbitForceSession(nodes, edges, undefined, {
+      ...ORBIT_FORCE_TUNING_DEFAULT,
+      spacing: 1.8,
+    });
+    tight.settle(2000);
+    wide.settle(2000);
+    expect(wide.extent()).toBeGreaterThan(tight.extent());
+  });
+
+  it("stops sooner when the motion resistance grows", () => {
+    const { nodes, edges } = tree(3, 2);
+    const loose = new OrbitForceSession(nodes, edges, undefined, {
+      ...ORBIT_FORCE_TUNING_DEFAULT,
+      damping: 0.3,
+    });
+    const stiff = new OrbitForceSession(nodes, edges, undefined, {
+      ...ORBIT_FORCE_TUNING_DEFAULT,
+      damping: 2.5,
+    });
+    let looseTicks = 0;
+    let stiffTicks = 0;
+    while (!loose.settled && looseTicks < 4000) {
+      loose.step();
+      looseTicks += 1;
+    }
+    while (!stiff.settled && stiffTicks < 4000) {
+      stiff.step();
+      stiffTicks += 1;
+    }
+    expect(stiffTicks).toBeLessThan(looseTicks);
+  });
+
+  it("clamps the resistance and the spacing", () => {
+    expect(clampOrbitForceTuning({ ...ORBIT_FORCE_TUNING_DEFAULT, damping: 99 }).damping).toBe(
+      ORBIT_FORCE_TUNING_MAX.damping,
+    );
+    expect(clampOrbitForceTuning({ ...ORBIT_FORCE_TUNING_DEFAULT, spacing: 0 }).spacing).toBe(
+      ORBIT_FORCE_TUNING_MIN.spacing,
+    );
+  });
+
   it("settles with each generation farther from the core", () => {
     const { nodes, edges } = tree(4, 2);
     const session = new OrbitForceSession(nodes, edges);

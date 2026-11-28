@@ -70,13 +70,23 @@ const orbitSettings = computed<OrbitSettings>(() => {
   const config = workspace.state.config;
   return {
     starBrightness: config.orbitStarBrightness,
+    starSize: config.orbitStarSize,
+    glow: config.orbitGlow,
+    highlight: config.orbitHighlight,
     flowSpeed: config.orbitFlowSpeed,
     flowGlow: config.orbitFlowGlow,
+    flowLength: config.orbitFlowLength,
+    flowDensity: config.orbitFlowDensity,
     spring: config.orbitSpring,
     repulsion: config.orbitRepulsion,
-    revolutionSpeed: config.orbitRevolutionSpeed,
     damping: config.orbitDamping,
-    halo: config.orbitHalo,
+    spacing: config.orbitSpacing,
+    fog: config.orbitFog,
+    pickRadius: config.orbitPickRadius,
+    skyDensity: config.orbitSkyDensity,
+    summaryLines: config.orbitSummaryLines,
+    revolutionSpeed: config.orbitRevolutionSpeed,
+    satelliteRadius: config.orbitSatelliteRadius,
   };
 });
 
@@ -451,6 +461,7 @@ onBeforeUnmount(() => {
       :node="focusedNode"
       :summaries="summaries"
       :text-scale="workspace.state.config.orbitTextScale"
+      :summary-lines="workspace.state.config.orbitSummaryLines"
       :theme="theme"
     />
     <CanvasContextMenu

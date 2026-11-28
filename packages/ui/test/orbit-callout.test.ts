@@ -290,6 +290,25 @@ describe("summary labels", () => {
     expect(far.scale).toBeCloseTo(0.9, 5);
   });
 
+  it("cuts a summary at the configured line count", () => {
+    const long = new Map([["P1", "一句足够长、需要折行的摘要".repeat(4)]]);
+    const one = placeSummaryLabels({
+      viewport: VIEWPORT,
+      candidates,
+      focus,
+      summaries: long,
+      maxLines: 1,
+    })[0]!;
+    const three = placeSummaryLabels({
+      viewport: VIEWPORT,
+      candidates,
+      focus,
+      summaries: long,
+      maxLines: 3,
+    })[0]!;
+    expect(three.height).toBeGreaterThan(one.height);
+  });
+
   it("keeps every label on the page and clear of the others", () => {
     const crowded = [
       { key: "P1@A", id: "P1", x: 540, y: 350, radius: 8, scale: 1, hovered: false },
