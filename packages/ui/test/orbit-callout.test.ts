@@ -388,8 +388,8 @@ describe("summaryScale", () => {
     expect(summaryScale(400, 100)).toBeCloseTo(0.25, 5);
   });
 
-  it("caps the too-close case only", () => {
-    expect(summaryScale(50, 100)).toBeCloseTo(1.5, 5);
+  it("never grows past the normal size", () => {
+    expect(summaryScale(50, 100)).toBe(SUMMARY_SCALE_MAX);
     expect(summaryScale(1, 100)).toBe(SUMMARY_SCALE_MAX);
   });
 });

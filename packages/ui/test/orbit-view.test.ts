@@ -396,7 +396,7 @@ describe("orbit view focus", () => {
           .attributes("style")
           ?.match(/font-size: ([\d.]+)px/)?.[1],
       ),
-    ).toBe(13);
+    ).toBe(11);
   });
 
   it("unfolds the hovered star's body under its rule only while Alt is held", async () => {

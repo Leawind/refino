@@ -90,6 +90,7 @@ describe("CanvasContextMenu", () => {
     expect(items().map((item) => item.textContent)).toEqual([
       "编辑",
       "定位（设为焦点）",
+      "复制 ID",
       "切换选中",
       "以此细化",
       "删除",
@@ -101,7 +102,7 @@ describe("CanvasContextMenu", () => {
 
   it("stages a refine create with the node pre-filled as ground", () => {
     mountMenu("A1B2C3D4");
-    items()[3]!.click();
+    items()[4]!.click();
     expect(store.state.creatingType).toBe("decision");
     expect(store.form.grounds).toEqual(["A1B2C3D4"]);
   });

@@ -259,6 +259,7 @@ onBeforeUnmount(() => {
           v-for="nodeItem in items"
           :key="nodeItem.id"
           class="item"
+          :title="nodeItem.id"
           :class="{
             selected: workspace.state.selection.includes(nodeItem.id),
             focused: workspace.state.focusId === nodeItem.id,

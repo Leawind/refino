@@ -7,9 +7,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 import { NIcon } from "naive-ui";
+import { copyText } from "../clipboard";
+import { notify } from "../feedback";
 import {
   AddCircleOutline,
   CheckmarkCircleOutline,
+  CopyOutline,
   CreateOutline,
   ExpandOutline,
   LayersOutline,
@@ -53,6 +56,19 @@ const items = computed<MenuItem[]>(() => {
         label: t("selection.locate"),
         icon: LocateOutline,
         run: () => workspace.locate(id),
+      },
+      {
+        key: "copy-id",
+        label: t("canvas.copyId"),
+        icon: CopyOutline,
+        run: () => {
+          void copyText(id).then((copied) =>
+            notify(
+              copied ? t("clipboard.copied") : t("clipboard.failed"),
+              copied ? "success" : "error",
+            ),
+          );
+        },
       },
       {
         key: "toggle",

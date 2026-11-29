@@ -73,6 +73,7 @@ export default {
     noResults: "No matching nodes",
   },
   dossier: {
+    copyId: "Copy node id",
     title: "Node",
     more: "More actions",
     collapse: "Collapse the node pane",
@@ -168,6 +169,7 @@ export default {
     recreated: "Node recreated",
   },
   canvas: {
+    copyId: "Copy id",
     truncated: "Truncated at the limit",
     renderCulled: "Culled to the render budget",
     premises: "Premises layer",
@@ -214,5 +216,9 @@ export default {
     locate: "Locate",
     live: "Live changes connected",
     offline: "Live changes disconnected",
+  },
+  clipboard: {
+    copied: "Id copied",
+    failed: "Copy failed",
   },
 };

@@ -10,11 +10,14 @@ import { NButton, NDropdown, NIcon, NSpin } from "naive-ui";
 import {
   AlertCircleOutline,
   ChevronForwardOutline,
+  CopyOutline,
   CreateOutline,
   EllipsisHorizontalOutline,
 } from "@vicons/ionicons5";
 import { clientKey } from "../api";
+import { copyText } from "../clipboard";
 import { injectRequired } from "../context";
+import { notify } from "../feedback";
 import { fetchGroundLites } from "../grounds";
 import { renderMarkdown, renderMermaidDiagrams } from "../markdown";
 import { peekHide, peekMove } from "../peek";
@@ -31,6 +34,13 @@ const nodeOps = injectRequired(nodeOpsKey, "nodeOps");
 const { t } = useI18n();
 
 defineEmits<{ collapse: [] }>();
+
+async function copyId(): Promise<void> {
+  const id = record.value?.id;
+  if (id === undefined) return;
+  const copied = await copyText(id);
+  notify(copied ? t("clipboard.copied") : t("clipboard.failed"), copied ? "success" : "error");
+}
 
 const focusId = computed(() => workspace.state.focusId);
 const record = ref<NodeRecord | null>(null);
@@ -168,6 +178,12 @@ function onRowMove(event: MouseEvent, id: string): void {
     <header class="head">
       <span class="eyebrow">{{ t("dossier.title") }}</span>
       <span class="spacer" />
+      <template v-if="record !== null">
+        <code class="node-id" :title="t('dossier.copyId')">{{ record.id }}</code>
+        <button class="ui-icon-btn" :title="t('dossier.copyId')" @click="copyId">
+          <NIcon :component="CopyOutline" />
+        </button>
+      </template>
       <template v-if="record !== null">
         <NButton size="tiny" secondary @click="store.openEditor(record.id)">
           <template #icon>
@@ -322,6 +338,18 @@ function onRowMove(event: MouseEvent, id: string): void {
 
 .spacer {
   flex: 1;
+}
+
+/* The identifier is a technical handle: quiet, monospace, never the headline. */
+.node-id {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--refino-text-dim);
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--refino-surface-soft, rgba(127, 127, 127, 0.12));
+  user-select: all;
 }
 
 .body {

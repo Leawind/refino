@@ -73,6 +73,7 @@ export default {
     noResults: "没有匹配的节点",
   },
   dossier: {
+    copyId: "复制节点 ID",
     title: "节点",
     more: "更多操作",
     collapse: "收起节点面板",
@@ -168,6 +169,7 @@ export default {
     recreated: "已重建节点",
   },
   canvas: {
+    copyId: "复制 ID",
     truncated: "已按上限截断",
     renderCulled: "渲染已按预算裁剪",
     premises: "前提事实层",
@@ -213,5 +215,9 @@ export default {
     locate: "定位",
     live: "实时同步已连接",
     offline: "实时同步已断开",
+  },
+  clipboard: {
+    copied: "已复制 ID",
+    failed: "复制失败",
   },
 };

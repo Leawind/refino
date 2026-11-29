@@ -331,16 +331,16 @@ function inBounds(placement: CalloutRect, viewport: { width: number; height: num
 export const SUMMARY_LABEL_WIDTH = 168;
 export const SUMMARY_LABEL_LINE = 19;
 /** Font size of a summary at full scale. */
-export const SUMMARY_FONT_SIZE = 13;
-/** Closest the text may grow: the world-fixed size only caps when the camera
- * comes nearer than the fitted view. */
-export const SUMMARY_SCALE_MAX = 1.5;
+export const SUMMARY_FONT_SIZE = 11;
+/** Never larger than the normal text: a summary may only shrink with
+ * distance, so it can never outgrow the focused node's own content. */
+export const SUMMARY_SCALE_MAX = 1;
 /** Smallest text worth drawing, in CSS pixels; a smaller label is dropped. */
 export const SUMMARY_MIN_PX = 4;
 
 /** Text scale of a summary seen from `distance`, with the fitted view at 1:
- * a world-fixed size, so pulling back shrinks it without a floor and only a
- * closer-than-fit camera hits the cap. */
+ * a world-fixed size, so pulling back shrinks it without a floor and nothing
+ * ever grows past the normal size. */
 export function summaryScale(
   distance: number,
   referenceDistance: number,
