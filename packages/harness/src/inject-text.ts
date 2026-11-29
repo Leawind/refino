@@ -44,6 +44,7 @@ export function initialContextText(
       renderContext(graph, anchors),
       staleHint(stale),
       `以上为摘要级内容，正文与理由未包含。完整内容与上下游经 ${tools.show} 等查询工具按需获取；检索经 ${tools.search}（覆盖 id、摘要、正文与理由）。`,
+      "写节点正文时用简洁的 Markdown：短段落、要点列表、行内代码与代码块，不写标题、不复述摘要。",
     ]
       .filter((part) => part.length > 0)
       .join("\n\n"),

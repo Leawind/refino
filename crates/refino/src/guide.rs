@@ -27,7 +27,7 @@ refino 是管理决策谱系图（Decision Lineage Graph, DLG）的命令行工�
 共同属性：
 
 - 摘要（summary）：节点的独立摘要，不展开正文即可判断相关性；省略时回退为正文首段。
-- 内容（content）：markdown格式的完整内容，允许mermaid, latex等常见的扩展语法
+- 内容（content）：markdown 格式的完整内容，允许 mermaid、latex 等常见扩展语法；写法要简洁——短段落与要点列表，命令、路径、字段名用行内代码，不写标题、不复述摘要，不要写成一整段纯文本
 
 决策节点的属性：
 
